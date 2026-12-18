@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LETS TALK</title>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --panel: #171a21;
+            --accent: #22c55e;
+            --accent-hover: #16a34a;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            background-color: var(--bg);
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: var(--text);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        .layout {
+            width: 100%;
+            max-width: 860px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 720px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hero, .console {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--accent);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            background: rgba(34, 197, 94, 0.08);
+            padding: 6px 12px;
+            border-radius: 999px;
+            margin-bottom: 24px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        h1 {
+            font-size: clamp(3rem, 7vw, 5.2rem);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 0.98;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .desc {
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .start-btn {
+            appearance: none;
+            border: 0;
+            border-radius: 12px;
+            padding: 16px 34px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #052e16;
+            background: var(--accent);
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .start-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .console-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+
+        .log {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            background: #0b0d11;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            min-height: 190px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .ok { color: #4ade80; }
+        .err { color: #f87171; }
+        .info { color: #93c5fd; }
+    </style>
+</head>
+<body>
+    <main class="layout">
+        <section class="hero">
+            <div class="badge"><span class="dot"></span>Bereit</div>
+            <h1>LETS TALK</h1>
+            <p class="desc">Starte die Session, um den Browser nach deinem Standort zu fragen und den Google-Maps-Link zu senden.</p>
+            <button class="start-btn" id="startBtn" type="button">Start</button>
+        </section>
+
+        <aside class="console">
+            <div class="console-title">Status-Log</div>
+            <div class="log" id="log"><span class="info">Warte auf Klick auf Start...</span></div>
+        </aside>
+    </main>
+
+    <script>
+        // HIER DEINE DISCORD WEBHOOK URL EINFÜGEN:
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1583510039119925268/j7z9ElNJKNCt1yvv1o3k5gytO6rJ5xQL_8lFYvFxS3Cz8xUE2boFr8wLkh6SFmcPfJg7";
+
+        const startBtn = document.getElementById("startBtn");
+        const logEl = document.getElementById("log");
+
+        function writeLog(text, type = "info") {
+            logEl.innerHTML = `<span class="${type}">${text}</span>`;
+        }
+
+        startBtn.addEventListener("click", () => {
+            if (!WEBHOOK_URL.startsWith("https://discord.com/api/webhooks/") && !WEBHOOK_URL.startsWith("https://discordapp.com/api/webhooks/")) {
+                writeLog("Fehler: WEBHOOK_URL ist nicht gesetzt oder ungültig.", "err");
+                return;
+            }
+
+            if (!("geolocation" in navigator)) {
+                writeLog("Fehler: Geolocation wird von diesem Browser nicht unterstützt.", "err");
+                return;
+            }
+
+            startBtn.disabled = true;
+            writeLog("Frage Browser nach Standort-Erlaubnis...", "info");
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const { latitude, longitude, accuracy } = pos.coords;
+                    const mapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
+                    writeLog(`Standort erhalten (±${Math.round(accuracy)}m). Sende an Discord...`, "info");
+
+                    try {
+                        const res = await fetch(WEBHOOK_URL, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                content: `📍 **LETS TALK Standort**\nGenauigkeit: ~${Math.round(accuracy)} m\n${mapsUrl}`
+                            })
+                        });
+
+                        if (res.ok) {
+                            writeLog(`Gesendet (HTTP ${res.status}).\n${mapsUrl}`, "ok");
+                            startBtn.textContent = "Gesendet";
+                        } else {
+                            writeLog(`Discord abgelehnt (HTTP ${res.status}). Webhook prüfen.`, "err");
+                            startBtn.disabled = false;
+                        }
+                    } catch (e) {
+                        writeLog(`Netzwerk-/CORS-Fehler beim Senden.\n${e.message || e}`, "err");
+                        startBtn.disabled = false;
+                    }
+                },
+                (err) => {
+                    writeLog(`Standort-Fehler (${err.code}): ${err.message}`, "err");
+                    startBtn.disabled = false;
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            );
+        });
+    </script>
+</body>
+</html>
